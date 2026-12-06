@@ -1,7 +1,7 @@
 **Submission Header:** Problem 5 – Autonomous Portfolio Management System  
 **Candidate Name:** [Full Name]  
 **Institution & Roll Identifier:** [College Name | Roll Number]  
-**GitHub Repository Link:** [URL]  
+**GitHub Repository Link:** https://github.com/AdityaA1906/yubi-challenge-portfolio-management  
 **Target Commit Hash:** [Exact 7-to-40 character SHA]
 
 ## 1. Problem Definition
