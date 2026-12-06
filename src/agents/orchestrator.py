@@ -89,6 +89,7 @@ class MultiAgentOrchestrator:
         rebalance_threshold: float,
         simulation_run_id: Optional[str] = None,
         log_routine_decisions: bool = False,
+        compute_full_risk: bool = True,
     ) -> DailyClientOutcome:
         portfolio = client.portfolio
         prev_value = portfolio.total_value
@@ -285,11 +286,24 @@ class MultiAgentOrchestrator:
         new_returns = daily_returns_hist + [daily_ret]
         new_nav = nav_hist + [float(curr_val)]
 
-        risk_metrics = calculate_risk_metrics(
-            daily_returns=new_returns,
-            nav_series=new_nav,
-            asset_weights=list(post_analysis.valuation.asset_weights.values()),
-        )
+        if compute_full_risk or orders_proposed > 0:
+            risk_metrics = calculate_risk_metrics(
+                daily_returns=new_returns,
+                nav_series=new_nav,
+                asset_weights=list(post_analysis.valuation.asset_weights.values()),
+            )
+        else:
+            risk_metrics = RiskMetrics(
+                annualized_volatility=0.0,
+                sharpe_ratio=0.0,
+                max_drawdown=dd,
+                current_drawdown=dd,
+                var_95=0.0,
+                cvar_95=0.0,
+                herfindahl_concentration=0.0,
+                diversification_score=0.0,
+                beta_to_market=1.0,
+            )
 
         # 8. Monitoring Agent
         self.monitor.check(

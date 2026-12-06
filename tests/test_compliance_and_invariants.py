@@ -223,3 +223,44 @@ def test_full_50_client_two_year_simulation_zero_breaches(db_session):
     for pf in db_session.scalars(select(Portfolio)).all():
         assert pf.cash_balance >= Decimal("0")
         assert pf.total_value > Decimal("0")
+
+
+def test_database_rollback_on_execution_failure(db_session):
+    clients, assets, prices, t_date = _setup_single_client(db_session)
+    c = clients[0]
+    initial_cash = c.portfolio.cash_balance
+
+    order = Order(
+        id="ORD-ROLLBACK",
+        idempotency_key="KEY-ROLLBACK",
+        client_id=c.id,
+        ticker="SPY",
+        side="SELL",  # Client has 0 shares -> must fail atomically and roll back
+        quantity=Decimal("10"),
+        proposed_price=Decimal("100"),
+        trade_date=t_date,
+        status="APPROVED",
+    )
+    db_session.add(order)
+    db_session.flush()
+    db_session.add(
+        ComplianceCheck(
+            order_id=order.id,
+            client_id=c.id,
+            check_date=t_date,
+            passed=True,
+            rules_evaluated="[]",
+            violated_rules="[]",
+            reason="ok",
+        )
+    )
+    db_session.flush()
+
+    exec_engine = ExecutionEngine(db_session)
+    with pytest.raises(ExecutionFailedError):
+        exec_engine.execute_order(order, c.portfolio, {}, Decimal("100"), t_date)
+
+    assert order.status == "FAILED"
+    assert c.portfolio.cash_balance == initial_cash
+    assert db_session.scalars(select(Transaction).where(Transaction.order_id == order.id)).first() is None
+

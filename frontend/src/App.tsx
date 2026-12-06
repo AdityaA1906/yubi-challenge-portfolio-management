@@ -27,10 +27,12 @@ import {
   AgentDecisionItem,
   AgentStatusItem,
   AuditEventItem,
+  BenchmarksResponse,
   ClientDetail,
   ClientSummary,
   ComplianceCheckItem,
   DashboardSummary,
+  MarketRegimePoint,
   PortfolioSnapshot,
   RiskAnalytics,
   SimulationRunItem,
@@ -61,6 +63,8 @@ export default function App() {
   const [complianceChecks, setComplianceChecks] = useState<ComplianceCheckItem[]>([]);
   const [auditEvents, setAuditEvents] = useState<AuditEventItem[]>([]);
   const [simulations, setSimulations] = useState<SimulationRunItem[]>([]);
+  const [benchmarks, setBenchmarks] = useState<BenchmarksResponse | null>(null);
+  const [regimes, setRegimes] = useState<MarketRegimePoint[]>([]);
 
   const [search, setSearch] = useState('');
   const [riskFilter, setRiskFilter] = useState('ALL');
@@ -79,16 +83,20 @@ export default function App() {
     setLoading(true);
     setError(null);
     try {
-      const [sumData, cliData, agStat, simData] = await Promise.all([
+      const [sumData, cliData, agStat, simData, benchData, regData] = await Promise.all([
         api.getDashboardSummary(),
         api.getClients(),
         api.getAgentsStatus(),
         api.getSimulations(),
+        api.getBenchmarks(),
+        api.getMarketRegimes(),
       ]);
       setSummary(sumData);
       setClients(cliData);
       setAgentsStatus(agStat);
       setSimulations(simData);
+      setBenchmarks(benchData);
+      setRegimes(regData);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load dashboard data');
     } finally {
@@ -656,6 +664,40 @@ export default function App() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            </div>
+
+            <div className="grid-equal">
+              <div className="card">
+                <div className="card-title">Cohort Returns vs Market Benchmarks (%)</div>
+                <div style={{ height: 260 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={[...(benchmarks?.client_cohorts ?? []), ...(benchmarks?.market_indices ?? [])]}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="#263248" />
+                      <XAxis dataKey="name" stroke="#94a3b8" tick={{ fontSize: 10 }} />
+                      <YAxis stroke="#94a3b8" unit="%" />
+                      <Tooltip contentStyle={{ background: '#121826', border: '1px solid #263248' }} />
+                      <Bar dataKey="return_pct" fill="#10b981" radius={[6, 6, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="card">
+                <div className="card-title">2-Year Market Regime & Crash Stress Profile (SPY)</div>
+                <div style={{ height: 260 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={regimes.filter((_, i) => i % 4 === 0 || i === regimes.length - 1)}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#263248" />
+                      <XAxis dataKey="date" stroke="#64748b" tick={{ fontSize: 10 }} />
+                      <YAxis stroke="#64748b" domain={['auto', 'auto']} />
+                      <Tooltip contentStyle={{ background: '#121826', border: '1px solid #263248' }} />
+                      <Area type="monotone" dataKey="spy_price" stroke="#f59e0b" fill="rgba(245,158,11,0.2)" />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
             </div>
           </>

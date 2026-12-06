@@ -1,10 +1,17 @@
 """Application configuration using Pydantic Settings."""
 
+import os
 from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+
+def _default_db_url() -> str:
+    if os.environ.get("VERCEL"):
+        return "sqlite:////tmp/portfolio.db"
+    return f"sqlite:///{(BASE_DIR / 'data' / 'portfolio.db').as_posix()}"
 
 
 class Settings(BaseSettings):
@@ -17,7 +24,7 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "production"
     LOG_LEVEL: str = "INFO"
 
-    DATABASE_URL: str = f"sqlite:///{(BASE_DIR / 'data' / 'portfolio.db').as_posix()}"
+    DATABASE_URL: str = _default_db_url()
 
     # Simulation & Market Defaults
     SIMULATION_SEED: int = 42

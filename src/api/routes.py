@@ -4,9 +4,11 @@ import json
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.core.config import settings
+from src.database.models import MarketPrice
 from src.database.repository import PortfolioRepository
 from src.database.session import SessionLocal, get_db
 from src.models.schemas import (
@@ -423,6 +425,86 @@ def get_simulation_run(run_id: str, db: Session = Depends(get_db)):
     if not run:
         raise HTTPException(status_code=404, detail=f"Simulation {run_id} not found")
     return _to_sim_out(run)
+
+
+@router.get("/simulation/config")
+def get_simulation_config():
+    return {
+        "default_seed": settings.SIMULATION_SEED,
+        "default_days": settings.SIMULATION_DAYS,
+        "default_rebalance_threshold": settings.DEFAULT_REBALANCE_THRESHOLD,
+        "transaction_cost_bps": settings.TRANSACTION_COST_BPS,
+        "slippage_bps": settings.SLIPPAGE_BPS,
+        "risk_free_rate": settings.RISK_FREE_RATE,
+        "max_single_asset_weight": settings.MAX_SINGLE_ASSET_WEIGHT,
+        "min_cash_reserve_pct": settings.MIN_CASH_RESERVE_PCT,
+        "stale_price_max_days": settings.STALE_PRICE_MAX_DAYS,
+    }
+
+
+@router.get("/benchmarks")
+def get_benchmarks(db: Session = Depends(get_db)):
+    repo = PortfolioRepository(db)
+    clients = repo.get_all_clients()
+
+    # Group client returns by risk profile
+    by_profile: dict[str, list[float]] = {}
+    for c in clients:
+        if not c.portfolio:
+            continue
+        init_cap = float(c.initial_capital)
+        curr_val = float(c.portfolio.total_value)
+        ret_pct = ((curr_val - init_cap) / init_cap * 100.0) if init_cap > 0 else 0.0
+        by_profile.setdefault(c.risk_profile, []).append(ret_pct)
+
+    profile_benchmarks = [
+        {
+            "name": f"{prof} Portfolios",
+            "category": "Client Cohort",
+            "count": len(rets),
+            "return_pct": round(sum(rets) / len(rets), 2),
+        }
+        for prof, rets in by_profile.items()
+    ]
+
+    # Market index benchmarks from MarketPrice (SPY, AGG, GLD)
+    market_benchmarks = []
+    for ticker, label in [("SPY", "SPY (Equity Benchmark)"), ("AGG", "AGG (Bond Benchmark)"), ("GLD", "GLD (Gold Benchmark)")]:
+        prices = list(
+            db.scalars(select(MarketPrice).where(MarketPrice.ticker == ticker).order_by(MarketPrice.price_date)).all()
+        )
+        if len(prices) >= 2:
+            p0 = float(prices[0].close_price)
+            p1 = float(prices[-1].close_price)
+            ret = ((p1 - p0) / p0 * 100.0) if p0 > 0 else 0.0
+            market_benchmarks.append({
+                "name": label,
+                "category": "Market Index",
+                "count": len(prices),
+                "return_pct": round(ret, 2),
+            })
+
+    return {
+        "client_cohorts": profile_benchmarks,
+        "market_indices": market_benchmarks,
+    }
+
+
+@router.get("/market/regimes")
+def get_market_regimes(db: Session = Depends(get_db)):
+    rows = list(
+        db.scalars(select(MarketPrice).where(MarketPrice.ticker == "SPY").order_by(MarketPrice.price_date)).all()
+    )
+    return [
+        {
+            "date": r.price_date.isoformat(),
+            "spy_price": float(r.close_price),
+            "daily_return_pct": round(r.daily_return * 100.0, 3),
+            "volatility_20d_pct": round(r.volatility_20d * 100.0, 2),
+            "regime": r.regime,
+        }
+        for r in rows
+    ]
 
 
 def _to_sim_out(r) -> SimulationRunOut:

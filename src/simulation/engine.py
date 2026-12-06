@@ -225,6 +225,7 @@ class SimulationEngine:
                         rebalance_threshold=eff_threshold,
                         simulation_run_id=run_id,
                         log_routine_decisions=(d_idx % 63 == 0 and c.id == "CLI-001"),
+                        compute_full_risk=(d_idx % 5 == 0 or d_idx == len(trading_dates) - 1),
                     )
                     client_eval_times_ms.append((time.perf_counter() - t_c0) * 1000.0)
 

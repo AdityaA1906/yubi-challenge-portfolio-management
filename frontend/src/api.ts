@@ -180,6 +180,26 @@ export interface SimulationRunItem {
   completed_at: string | null;
 }
 
+export interface BenchmarkItem {
+  name: string;
+  category: string;
+  count: number;
+  return_pct: number;
+}
+
+export interface BenchmarksResponse {
+  client_cohorts: BenchmarkItem[];
+  market_indices: BenchmarkItem[];
+}
+
+export interface MarketRegimePoint {
+  date: string;
+  spy_price: number;
+  daily_return_pct: number;
+  volatility_20d_pct: number;
+  regime: string;
+}
+
 export const api = {
   getDashboardSummary: () => fetchJson<DashboardSummary>('/dashboard/summary'),
   getClients: (search?: string, riskProfile?: string) => {
@@ -204,6 +224,8 @@ export const api = {
   },
   getAuditEvents: () => fetchJson<AuditEventItem[]>('/audit/events'),
   getSimulations: () => fetchJson<SimulationRunItem[]>('/simulation/runs'),
+  getBenchmarks: () => fetchJson<BenchmarksResponse>('/benchmarks'),
+  getMarketRegimes: () => fetchJson<MarketRegimePoint[]>('/market/regimes'),
   runSimulation: (payload: {
     seed: number;
     total_days: number;

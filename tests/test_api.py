@@ -47,6 +47,14 @@ async def _run_api_checks():
         assert r_comp.status_code == 200
         assert len(r_comp.json()) > 0
 
+        r_bench = await client.get("/api/v1/benchmarks")
+        assert r_bench.status_code == 200
+        assert len(r_bench.json()["client_cohorts"]) > 0
+
+        r_reg = await client.get("/api/v1/market/regimes")
+        assert r_reg.status_code == 200
+        assert len(r_reg.json()) == 30
+
 
 def test_api_endpoints_end_to_end():
     engine = create_engine(

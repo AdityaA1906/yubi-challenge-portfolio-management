@@ -97,9 +97,12 @@ cd frontend && npm ci && npm run build && cd ..
 make run
 ```
 
+### Option 3: Vercel Full-Stack Deployment
+The repository includes [vercel.json](vercel.json) and [api/index.py](api/index.py) configured for Vercel's static Vite build (`frontend/dist`) + Python FastAPI Serverless Function (`/api/*` -> `api/index.py` with `/tmp/portfolio.db` cold-start seeding). Import `AdityaA1906/yubi-challenge-portfolio-management` in Vercel (`https://vercel.com/new`) and click **Deploy**.
+
 ## Testing & Verification
 
-Run the full Pytest suite (unit, compliance invariant, idempotency, client isolation, and 50-client simulation tests):
+Run the full Pytest suite (unit, compliance invariant, idempotency, client isolation, API integration, and 50-client simulation tests):
 ```bash
 python -m pytest -v
 ```
@@ -110,6 +113,12 @@ Run the quantitative and API latency benchmark:
 ```bash
 python -m scripts.benchmark
 ```
+
+Latest observed benchmark (Python 3.11.9, Windows 10, seed `42`, 50 clients × 504 trading days):
+- **Simulation Runtime**: `20.01s` (`0.70 ms` avg per client-day, `1,259.7 client-days/s`)
+- **Orders / Trades**: `3,831` proposed, `2,226` executed, `1,605` rejected, **`0` compliance breaches**
+- **Portfolio Metrics**: `+0.61%` avg return (`+0.58%` median), `14.29%` avg max drawdown, `-0.359` avg Sharpe
+- **API Latency**: `P50 = 9.76 ms`, `P95 = 35.20 ms`
 
 ## Key API Endpoints
 

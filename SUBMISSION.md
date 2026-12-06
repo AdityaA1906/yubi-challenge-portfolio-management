@@ -42,12 +42,12 @@ Mandatory fail-closed invariants enforced by `ComplianceEngine` and `ExecutionEn
 Pytest suites (`tests/test_financial_and_risk.py`, `tests/test_compliance_and_invariants.py`) explicitly test restricted assets, stale/invalid prices, insufficient cash, cross-client isolation, duplicate execution, and full 50-client 504-day execution.
 
 ## 6. Empirical Benchmarks & Performance Metrics
-- **Environment**: Python 3.11.9, Windows, SQLite (in-memory/WAL), 50 clients × 504 trading days (25,200 client-days).
-- **Verified Results**:
-  - 10/10 unit & invariant tests passed in **0.48s**.
-  - Full 50-client, 504-day simulation test passed in **27.90s** with **0 compliance breaches**, non-negative cash across all 50 accounts, and injected stress probes blocked.
-  - Frontend production build (`tsc && vite build`) succeeded in **5.67s**.
-  - *[Run `python -m scripts.benchmark` locally for API P50/P95 latency and Sharpe/return metrics on target hardware.]*
+- **Environment**: Python 3.11.9, Windows 10 (Intel64), SQLite WAL, seed `42`, 50 clients × 504 trading days (25,200 client-days), 10 bps transaction cost, 5 bps slippage, 4.5% risk-free rate.
+- **Simulation & Throughput**: Runtime **20.005s**; **0.7003 ms** avg client-day evaluation; **1,259.7 client-days/s** throughput.
+- **Execution & Safety**: **3,831** proposed orders -> **2,226** executed trades, **1,605** rejected orders, **0 compliance breaches**, **3/3** adversarial stress probes blocked.
+- **Portfolio Metrics**: Mean return **+0.61%** (median **+0.58%**), mean max drawdown **14.29%**, mean Sharpe **-0.359** (reflecting the injected 2-year Crash/Bear regime).
+- **API Latency**: **P50 = 9.76 ms**, **P95 = 35.20 ms**, max **43.73 ms** across 35 endpoint probes.
+- **Automated Tests**: 13/13 Pytest unit, invariant, API, and 504-day simulation tests passed in **22.28s**; Vite production build succeeded in **5.78s**.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 - **Trade-Off**: Synchronous SQLite simplifies ACID safety for 50 clients compared to distributed brokers.
