@@ -33,7 +33,7 @@ def ensure_initialized() -> None:
     try:
         has_sim = db.query(SimulationRun).first() is not None
         if not has_sim:
-            days = 252 if os.environ.get("VERCEL") else settings.SIMULATION_DAYS
+            days = 126 if os.environ.get("VERCEL") else settings.SIMULATION_DAYS
             logger.info(f"Seeding 50 clients and running initial {days}-day simulation...")
             SimulationEngine(db).run_simulation(
                 seed=settings.SIMULATION_SEED,
