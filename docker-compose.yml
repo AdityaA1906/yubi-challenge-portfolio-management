@@ -1,0 +1,18 @@
+services:
+  app:
+    build: .
+    container_name: yubi-portfolio-system
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=production
+      - LOG_LEVEL=INFO
+      - SIMULATION_SEED=42
+      - SIMULATION_DAYS=504
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
