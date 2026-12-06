@@ -25,10 +25,39 @@ An institutional-grade, multi-agent **Autonomous Portfolio Management System** m
   - Atomic database transactions with rollback on failure
 - **Institutional Wealth Dashboard**: React + TypeScript + Vite + Recharts UI with Overview, Clients & Portfolios, Agent Monitoring, Compliance Centre, and Simulation Centre.
 
-## Architecture
+## Architecture & Execution Flow
+
+### Daily Multi-Agent Execution Flow
+```
+MarketPrice (504 Days)
+   │
+   ▼
+[1. MarketIntelligenceAgent] ──► Regime (Bull/HighVol/Crash/Bear/Recovery) + Validated Prices
+   │
+   ▼ (For each of 50 isolated clients)
+[2. ClientProfilingAgent]    ──► Policy, Target Weights, Restricted Assets, Caps
+   │
+   ▼
+[3. PortfolioAnalysisAgent]  ──► Mark-to-Market NAV, Unrealized P&L, Class Drift
+   │
+   ▼ (If max_drift >= threshold)
+[4. AssetAllocationAgent]    ──► Bounded Rebalance Order Proposals (SELL then BUY)
+   │
+   ▼
+[5. RiskManagementAgent]     ──► VaR, CVaR, Volatility & Drawdown Risk Gate
+   │
+   ▼ (Approved only)
+[6. ComplianceAgent]         ──► 11-Rule Deterministic Fail-Closed Validation
+   │
+   ▼ (APPROVED + ComplianceCheck persisted)
+[7. ExecutionAgent]          ──► Atomic Ledger Update + Idempotency + Costs/Slippage
+   │
+   ▼
+[8. MonitoringAgent]         ──► Drift, Drawdown & Price Anomaly Audit Alerts
+```
 
 ```
-yubi-challenge/
+yubi-challenge-portfolio-management/
 ├── README.md
 ├── SUBMISSION.md
 ├── Dockerfile
